@@ -231,3 +231,18 @@ body[data-page="mapa-calor"] .page-header p{margin:4px 0;font-size:12px}
 .heat-sector[data-sector="logistica"] .heat-sector-map{grid-template-columns:1fr}
 .heat-sector[data-sector="logistica"] .heat-tile{grid-column:1!important;min-height:210px}
 @media(min-width:1700px){.heat-map:has([data-sector="logistica"]){grid-template-columns:repeat(5,minmax(0,1fr))}}
+
+/* Custo mensal informativo, sem meta de custo definida. */
+.heat-factory .heat-sector-map { min-height:0; }
+.heat-factory .heat-sector-map .heat-cost { grid-column:1/-1; min-height:150px; background:var(--card,#fff); color:var(--foreground,#201b1c); border:1px solid var(--border,#e6dfda); text-decoration:none; border-radius:5px; }
+.heat-factory .heat-sector-map .heat-cost:hover { border-color:#7a1726; }
+.heat-factory .heat-sector-map .heat-cost:focus-visible { outline:2px solid #7a1726; outline-offset:-3px; }
+.heat-factory .heat-sector-map .heat-cost h3 { font-size:13px; margin-bottom:10px; }
+.heat-factory .heat-sector-map .heat-cost .heat-value { font-size:30px; }
+.heat-factory .heat-sector-map .heat-cost .heat-value small { font-size:12px; }
+
+.heat-factory { align-self:start; }
+
+.heat-cost-values { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px 12px; width:100%; margin:4px 0; align-items:baseline; }
+.heat-cost-values dt { font-size:12px; }
+.heat-cost-values dd { margin:0; font-size:18px; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
