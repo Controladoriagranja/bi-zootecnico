@@ -246,3 +246,8 @@ body[data-page="mapa-calor"] .page-header p{margin:4px 0;font-size:12px}
 .heat-cost-values { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px 12px; width:100%; margin:4px 0; align-items:baseline; }
 .heat-cost-values dt { font-size:12px; }
 .heat-cost-values dd { margin:0; font-size:18px; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+
+/* Aproveita a coluna da Logística para manter os custos visíveis. */
+.heat-sector-stack { display:flex; flex-direction:column; gap:12px; min-width:0; align-self:start; }
+.heat-sector-stack>.heat-sector { width:100%; box-sizing:border-box; }
+.heat-factory>header { min-height:0; padding:10px 8px; }
