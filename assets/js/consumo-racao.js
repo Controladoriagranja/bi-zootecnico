@@ -8,12 +8,16 @@
     .map(([apiKey,label])=>({id:'feed_'+apiKey,apiKey,label,multi:true,search:true}));
   for(const field of fields){const host=document.createElement('div');host.className='filter-field';
     const label=document.createElement('span');label.textContent=field.label;const control=document.createElement('div');control.className='checkbox-multiselect';control.id=field.id;host.append(label,control);E('feedFilters').append(host);}
-  class FeedFilters extends FilterController {
+  class FeedFilters extends FeedFilterController {
+    clearMobileFilters(){super.clearMobileFilters();resetPeriod();}
     normalizeOptions(field,items){return (items||[]).map(item=>({value:String(item.value),label:String(item.label)}));}
     loadOptions(options){return FeedActivity.run(()=>super.loadOptions(options));}
   }
   const filters=new FeedFilters({fields,contextProvider:()=>({inicio:E('feedStart').value,fim:E('feedEnd').value}),
-    optionsProvider:async current=>snapshot?D.options(snapshot.rows,current):{},onChange:()=>render()});
+    optionsProvider:async current=>snapshot?D.options(snapshot.rows,current):{},onChange:()=>{
+      if(filters.feedPhaseReset){filters.feedPhaseReset=false;FeedPhase.set('consumo_total');}
+      return render();
+    }});
   const num=(value,digits=2)=>value==null?'—':value.toLocaleString('pt-BR',{minimumFractionDigits:(digits===3?2:digits),maximumFractionDigits:(digits===3?2:digits)});
   const date=value=>value?value.split('-').reverse().join('/'):'—';
   const unit=()=>snapshot?.unit||ConsumoRacaoConfig.consumptionUnit||'unidade de origem';
@@ -23,7 +27,7 @@
     {key:'galpao',label:'Galpão'},{key:'lote',label:'Lote'},
     {key:'qtde_aves',label:'Aves',kind:'number',digits:0},{key:'idade',label:'Idade',kind:'number',digits:0},
     {key:'linhagens',label:'Linhagem'},{key:'standard',label:'Standard'},
-    {key:'consumo_total',label:'Consumo total (kg)',kind:'number'},{key:'consumo_ave',label:'Consumo / ave (kg/ave)',kind:'number'},
+    {key:'consumo_total',label:'Consumo total (kg)',kind:'number',digits:0},{key:'consumo_ave',label:'Consumo / ave (kg/ave)',kind:'number'},
     ...D.phases.flatMap(phase=>[
       {key:phase.key,label:'Consumo (kg)',group:phase.label,phase:phase.key,kind:'number'},
       {key:phase.key+'_cons_ave',label:'Cons/Ave (kg/ave) · original',group:phase.label,phase:phase.key,kind:'number'},
@@ -81,7 +85,7 @@
     const card=FeedPhase.cards(selected),phase=FeedPhase.get();
     const label=phase==='consumo_total'?'Total':D.phases.find(item=>item.key===phase).label;
     E('feedTotalTitle').textContent=phase==='consumo_total'?'Consumo total':`Consumo ${label}`;
-    E('feedTotal').textContent=num(card.total);E('feedBirds').textContent=num(card.birds,0);E('feedPerBird').textContent=num(card.perBird.value);E('feedRecords').textContent=num(card.records,0);
+    E('feedTotal').textContent=num(card.total,phase==='consumo_total'?0:3);E('feedBirds').textContent=num(card.birds,0);E('feedPerBird').textContent=num(card.perBird.value);E('feedRecords').textContent=num(card.records,0);
     E('feedTotalNote').textContent=`${unit()} · ${card.totalRecords} registros com consumo informado`;
     E('feedPerBirdNote').textContent=`${unit()}/ave · base: ${num(card.perBird.denominator,0)} aves`;
     E('feedCoverage').textContent=selected.length?`Total: ${card.totalRecords} de ${card.records} registros com consumo informado informadas. Por ave: ${card.perBird.records} registros com consumo completo e aves maiores que zero. Cada fase usa seu próprio conjunto de valores válidos.`:'';
@@ -110,6 +114,15 @@
     state(error.code==='INTEGRATION_PENDING'?'pending':'error',error.code==='INTEGRATION_PENDING'?'Aguardando conexão dos dados':'Não foi possível carregar o relatório',error.message||'Tente novamente.');
     if(error.code==='INTEGRATION_PENDING'||!snapshot)enabled(false);
   }
+  function resetPeriod(){
+    if(!snapshot)return;
+    const end=snapshot.period.fim;
+    if(!end||!snapshot.period.inicio){E('feedStart').value='';E('feedEnd').value='';return;}
+    const start=new Date(end+'T00:00:00Z');
+    start.setUTCDate(start.getUTCDate()-29);
+    E('feedStart').value=[snapshot.period.inicio,start.toISOString().slice(0,10)].sort().at(-1);
+    E('feedEnd').value=end;
+  }
   async function load(){
     const id=++loadId;request?.abort();request=new AbortController();snapshot=null;metas=[];enabled(false);clearDisplay('Carregando dados…');E('feedDetailTable').setAttribute('aria-busy','true');
     state('loading','Carregando dados…','Os indicadores serão calculados após a consulta completa.');
@@ -117,12 +130,12 @@
       const result=await adapter.load({signal:request.signal});if(id!==loadId)return;snapshot=result;
       E('feedDemo').hidden=!result.demonstration;
       for(const [name,value]of [['feedStart',result.period.inicio],['feedEnd',result.period.fim]]){E(name).min=result.period.inicio;E(name).max=result.period.fim;E(name).value=value;}
-      filters.clear();await filters.loadOptions({preserve:false});if(id!==loadId)return;enabled(true);renderNow();
+      filters.clear();resetPeriod();await filters.loadOptions({preserve:false});if(id!==loadId)return;enabled(true);renderNow();
       E('feedTargetsStatus').textContent='Metas: aguardando consulta.';
       if(!result.demonstration&&ConsumoRacaoConfig.targetsEndpoint){
         try{
           const loaded=await ConsumoRacaoMetas.load(ConsumoRacaoConfig.targetsEndpoint,{signal:request.signal});
-          if(id!==loadId)return;adapter.assertSession();metas=loaded;renderDetails();document.dispatchEvent(new CustomEvent('feed:ranking-data',{detail:{rows:selected,metas}}));
+          if(id!==loadId)return;adapter.assertSession();metas=loaded;renderDetails();drawCharts();document.dispatchEvent(new CustomEvent('feed:ranking-data',{detail:{rows:selected,metas}}));
           E('feedTargetsStatus').textContent=loaded.length?'Metas em kg/ave · verde: até ±1% · laranja: acima de ±1% até ±3% · vermelho: acima de ±3%. Meta de Crescimento = Crescimento + Crescimento 2; total = soma das fases vigentes.':'Nenhuma meta aplicável cadastrada.';
         }catch(error){
           if(id!==loadId||error?.name==='AbortError')return;
@@ -141,30 +154,47 @@
     E('feedPhasesEmpty').textContent='Sem consumo completo válido para os filtros selecionados.';
     if(!periods.length){phaseChart?.clear();return;}
     const style=getComputedStyle(document.body),color=name=>style.getPropertyValue(name).trim(),font=style.fontFamily;
-    const numUnit=metric==='total'?'kg':'kg/ave';
+    const dark=document.documentElement.dataset.theme==='dark';
+    const zoomTheme=dark?{backgroundColor:color('--feed-zoom-background'),fillerColor:color('--feed-zoom-fill'),handleStyle:{color:color('--feed-zoom-handle'),borderColor:color('--feed-zoom-handle')},moveHandleStyle:{color:color('--feed-zoom-line')},dataBackground:{lineStyle:{color:color('--muted-foreground')},areaStyle:{color:color('--border')}},selectedDataBackground:{lineStyle:{color:color('--feed-zoom-line')},areaStyle:{color:color('--feed-zoom-fill')}}}:{};
+    const numUnit=metric==='total'?'kg':'kg/ave',chartDigits=metric==='total'?0:3;
     const colors=[color('--feed-phase-0'),color('--feed-phase-3'),color('--feed-phase-2'),color('--feed-phase-1')];
     const labels=periods.map(item=>grouping==='semana'?ConsumoRacaoStacked.weekLabel(item.name):grouping==='mes'?item.name.slice(0,7).split('-').reverse().join('/'):date(item.name));
     phaseChart??=echarts.init(E('feedPhasesChart'));phaseChart.clear();
     const visible=ConsumoRacaoStacked.visibleCount(E('feedPhasesChart').clientWidth,metric,periods.length);
     const selectedPhase=FeedPhase.get(),isTotal=selectedPhase==='consumo_total';
     const phaseName=isTotal?'Total':D.phases.find(phase=>phase.key===selectedPhase).label;
+    const goals=ConsumoRacaoMetas.periodGoals(metas,selected,selectedPhase,grouping,metric);
+    const goalValues=periods.map(p=>goals.get(p.name)??null);
+    const physicalScale=isTotal?1:Math.max(1e-9,...periods.map(p=>p.total),...goalValues.filter(v=>v!=null));
+    if(!isTotal)for(const p of periods)p.height=p.total/physicalScale;
     const series=D.phases.map((phase,index)=>({name:phase.label,type:'bar',stack:'consumo',barMaxWidth:130,
-      itemStyle:{color:colors[index]},label:{show:true,position:'inside',fontFamily:font,fontSize:12,fontWeight:600,
-        color:index===2?'#211b1d':'#ffffff',formatter:p=>num(periods[p.dataIndex].values[index])},labelLayout:{hideOverlap:true},
+      itemStyle:{color:colors[index]},label:{show:true,position:'inside',fontFamily:font,fontSize:11,fontWeight:600,
+        color:color(index===2?'--feed-bar-yellow-text':'--feed-bar-text'),formatter:p=>num(periods[p.dataIndex].values[index],chartDigits)},labelLayout:{hideOverlap:true},
       data:periods.map(item=>isTotal?item.blocks[index]:D.phases[index].key===selectedPhase?item.height:null)}));
     // The total is a label at the top of the existing stack, never an extra segment.
     series.push({name:'Total',type:'scatter',symbolSize:0,silent:true,tooltip:{show:false},
-      label:{show:true,position:'top',distance:10,color:color('--primary'),fontFamily:font,fontSize:12,lineHeight:16,fontWeight:700,formatter:p=>`${phaseName}:\n${num(periods[p.dataIndex].total)}\n${numUnit}`},
+      itemStyle:{color:color('--feed-chart-total'),opacity:1},
+      label:{show:true,position:'top',distance:10,color:isTotal?color('--feed-chart-total'):colors[D.phases.findIndex(p=>p.key===selectedPhase)],fontFamily:font,fontSize:11,lineHeight:14,fontWeight:700,formatter:p=>`${phaseName}:\n${num(periods[p.dataIndex].total,chartDigits)}\n${numUnit}`},
       data:periods.map(item=>item.height)});
+    if(!isTotal&&goalValues.some(v=>v!=null)){
+      const goal=goalValues.filter(v=>v!=null).at(-1);
+      series.push({name:'Meta',type:'line',silent:true,data:[],tooltip:{show:false},
+        markLine:{silent:true,symbol:['none','none'],z:10,
+          lineStyle:{color:'#000000',type:'dotted',width:2},
+          label:{show:true,position:'end',distance:8,color:dark?'#ffffff':'#000000',fontSize:11,fontWeight:600,
+            formatter:()=> 'Meta: '+num(goal,chartDigits)+' '+numUnit},
+          data:[{yAxis:goal/physicalScale}]}});
+    }
     phaseChart.setOption({animation:false,textStyle:{fontFamily:font},
-      grid:{left:24,right:24,top:65,bottom:110},
-      legend:{bottom:40,data:[...D.phases.map(phase=>phase.label),'Total'],selected:Object.fromEntries([...D.phases.map(phase=>[phase.label,isTotal||phase.key===selectedPhase]),['Total',true]]),textStyle:{color:color('--foreground'),fontSize:13}},
+      grid:{left:20,right:goalValues.some(v=>v!=null)?145:20,top:55,bottom:matchMedia('(max-width:767px)').matches?110:85},
+      legend:{bottom:34,data:[...D.phases.map(phase=>phase.label),'Total'],selected:Object.fromEntries([...D.phases.map(phase=>[phase.label,isTotal||phase.key===selectedPhase]),['Total',true]]),textStyle:{color:color('--foreground'),fontSize:11}},
       tooltip:{trigger:'axis',confine:true,renderMode:'richText',backgroundColor:color('--card'),borderColor:color('--border'),textStyle:{color:color('--foreground'),fontFamily:font},
-        formatter:items=>{const item=periods[items[0].dataIndex];return `${labels[items[0].dataIndex]}${grouping==='semana'?' (início da semana)':''}\n${D.phases.map((phase,i)=>isTotal||phase.key===selectedPhase?`${phase.label}: ${num(item.values[i])} ${numUnit}`:null).filter(Boolean).join('\n')}\n${phaseName}: ${num(item.total)} ${numUnit}\nRegistros: ${num(item.records,0)}\nAves: ${num(item.birds,0)}`;}},
-      xAxis:{type:'category',data:labels,axisTick:{show:false},axisLabel:{color:color('--foreground'),fontSize:12,hideOverlap:true},axisLine:{lineStyle:{color:color('--border')}}},
+        formatter:items=>{const item=periods[items[0].dataIndex];return `${labels[items[0].dataIndex]}${grouping==='semana'?' (início da semana)':''}\n${D.phases.map((phase,i)=>isTotal||phase.key===selectedPhase?`${phase.label}: ${num(item.values[i],chartDigits)} ${numUnit}`:null).filter(Boolean).join('\n')}\n${phaseName}: ${num(item.total,chartDigits)} ${numUnit}\nRegistros: ${num(item.records,0)}\nAves: ${num(item.birds,0)}`;}},
+      xAxis:{type:'category',data:labels,axisTick:{show:false},axisLabel:{color:color('--foreground'),fontSize:11,hideOverlap:true},axisLine:{lineStyle:{color:color('--border')}}},
       yAxis:{type:'value',min:0,max:1.12,show:false},
-      dataZoom:[{type:'slider',height:18,bottom:8,startValue:0,endValue:visible-1,maxValueSpan:visible-1,minValueSpan:0,borderColor:color('--border'),textStyle:{color:color('--foreground')},labelFormatter:(_,label)=>label},{type:'inside',maxValueSpan:visible-1,minValueSpan:0,zoomOnMouseWheel:false,moveOnMouseWheel:false}],series
+      dataZoom:[{type:'slider',show:false,...zoomTheme,height:18,bottom:8,startValue:Math.max(0,periods.length-visible),endValue:periods.length-1,maxValueSpan:visible-1,minValueSpan:0,borderColor:color('--border'),textStyle:{color:color('--foreground')},labelFormatter:(_,label)=>label},{type:'inside',maxValueSpan:visible-1,minValueSpan:0,zoomOnMouseWheel:false,moveOnMouseWheel:false}],series
     },true);
+    window.ChartNativeScroll?.attach(phaseChart);
     phaseChart.off('click');phaseChart.on('click',event=>{
       if(event.componentType==='series')FeedPhase.set(event.seriesName==='Total'?'consumo_total':D.phases.find(phase=>phase.label===event.seriesName)?.key);
     });
@@ -178,7 +208,7 @@
   E('feedNext').onclick=()=>{if(!E('feedNext').disabled){page++;renderDetails();}};
   E('feedPageSize').onchange=()=>{pageSize=Number(E('feedPageSize').value);page=1;renderDetails();};
   E('feedReload').onclick=load;
-  E('limparFeedFiltros').onclick=async()=>{if(!snapshot)return;filters.clear();E('feedStart').value=snapshot.period.inicio;E('feedEnd').value=snapshot.period.fim;
+  E('limparFeedFiltros').onclick=async()=>{if(!snapshot)return;filters.clear();resetPeriod();
     try{await filters.loadOptions({preserve:false});FeedPhase.set('consumo_total');await render();}catch(error){fail(error);}};
   for(const id of ['feedStart','feedEnd'])E(id).addEventListener('change',async()=>{
     if(!snapshot||matchMedia('(max-width:767px)').matches)return;

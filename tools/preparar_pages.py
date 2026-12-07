@@ -6,7 +6,7 @@ import shutil
 
 ROOT=Path(__file__).resolve().parents[1]
 PAGES=('index.html','acompanhamento-mortalidades.html','consumo-medio-racao.html','detalhes.html','lotes.html','historico.html','gpd-por-fase.html',
-       'diferenca-aves-abatidas.html','formulas.html','ajuda.html',
+       'diferenca-aves-abatidas.html','ajuda.html',
        'visao-geral.html','mapa-calor.html','incorporar-visao-geral.html')
 
 

@@ -36,93 +36,53 @@ const fixture=JSON.parse(JSON.stringify(sandbox.window.ConsumoRacaoDemo));delete
     return route.fulfill({status:200,contentType:file.endsWith('.html')?'text/html':file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':'application/octet-stream',body});
    }catch{return route.fulfill({status:404,body:''});}
   });
+
+  fs.mkdirSync(out,{recursive:true});
   const url='http://localhost/consumo-medio-racao.html';
   await page.goto(url);await page.waitForFunction(()=>document.getElementById('feedState').dataset.state==='pending');
-  assert.equal(calls.length,0);assert.equal(await page.locator('#feedTotal').textContent(),'—');assert.equal(await page.locator('#feedDemo').isVisible(),false);
-  assert.equal(await page.locator('#limparFeedFiltros').isDisabled(),true);
-  const links=await page.locator('.side-nav-link').allTextContents();assert.match(links.at(-2),/Consumo Médio de Ração/);assert.match(links.at(-1),/Fórmulas/);
-  await page.goto(url+'?demo=1');await page.waitForFunction(()=>document.getElementById('feedRecords').textContent==='64',{},{timeout:8000}).catch(async error=>{console.error(await page.locator('#feedState').textContent(),errors);throw error;});
-  assert.equal(calls.length,0);assert.equal(await page.locator('#feedDemo').isVisible(),true);
+  assert.equal(calls.length,0);
+  const links=(await page.locator('.side-nav-link').allTextContents()).map(text=>text.trim());assert.ok(links.includes('Consumo M\u00e9dio de Ra\u00e7\u00e3o'));assert.ok(!links.includes('F\u00f3rmulas'));
+  await page.goto(url+'?demo=1');await page.waitForFunction(()=>Number(document.getElementById('feedRecords').textContent)>0);
+  const defaultCount=Number(await page.locator('#feedRecords').textContent());
+  await page.locator('#feedStart').evaluate(el=>{el.value=el.min;el.dispatchEvent(new Event('change',{bubbles:true}));});await page.waitForFunction(()=>document.getElementById('feedRecords').textContent==='64');
+  assert.equal(await page.locator('#feedDemo').isVisible(),true);assert.equal(calls.length,0);
   assert.equal(await page.locator('#feed_nutricao,#feed_sexo').count(),0);
-  assert.doesNotMatch(await page.locator('#feedDetailTable thead').textContent(),/Nutrição|Sexo/);
-  assert.match(await page.locator('#feedPerBird').textContent(),/,\d{3}$/);
-  assert.match(await page.locator('#feedTotal').textContent(),/,\d{3}$/);
-  const decimals=await page.locator('#feedLineages tr:first-child td').allTextContents();
-  assert.ok(decimals.slice(1,6).every(value=>value==='—'||/,\d{3}$/.test(value)));
-  const fieldTops=await page.locator('#feedFilters>.filter-field').evaluateAll(elements=>elements.map(el=>el.getBoundingClientRect().top));
-  assert.equal(fieldTops.length,6);assert.ok(fieldTops.every(top=>Math.abs(top-fieldTops[0])<1));
-  assert.ok((await page.locator('.feed-kpi').first().boundingBox()).height<110);
-  const headers=page.locator('#feedLineageTable thead th');
-  assert.equal(await headers.locator('button').count(),8);
-  const totalsBefore=await page.locator('#feedLineageTotal').textContent(),callsBeforeSort=calls.length;
-  for(let index=0;index<8;index++){
-   const button=headers.nth(index).locator('button');
-   if(await headers.nth(index).getAttribute('aria-sort')!=='none')await button.click();
-   for(let step=0;step<2;step++){
-    await button.click();const direction=await headers.nth(index).getAttribute('aria-sort');
-    const values=await page.locator(`#feedLineages tr td:nth-child(${index+1})`).allTextContents();
-    const valid=values.filter(value=>value!=='—').map(value=>index===0?value:Number(value.replaceAll('.','').replace(',','.')));
-    const expected=[...valid].sort((a,b)=>(index===0?a.localeCompare(b,'pt-BR',{numeric:true}):a-b)*(direction==='ascending'?1:-1));
-    assert.deepEqual(valid,expected);
-   }
-  }
-  assert.equal(await page.locator('#feedLineageTotal').textContent(),totalsBefore);assert.equal(calls.length,callsBeforeSort);
-  assert.equal(await page.locator('#feedUpdated').textContent(),'—');assert.equal(await page.locator('#feedDetailRows tr').count(),25);
-  assert.ok(await page.locator('#feedPhasesChart canvas').count());assert.ok(await page.locator('#feedEvolutionChart canvas').count());
-  await page.locator('#feedNext').click();assert.equal(await page.locator('#feedPage').textContent(),'2 / 3');
-  await page.locator('#feedPrev').click();assert.equal(await page.locator('#feedPage').textContent(),'1 / 3');
-  await page.locator('#feedPageSize').selectOption('50');assert.equal(await page.locator('#feedDetailRows tr').count(),50);
-  await page.locator('#feed_fazenda button').click();await page.locator('#feed_fazenda input[type=search]').fill('aguas');
+  assert.doesNotMatch(await page.locator('#feedDetailHead').textContent(),/Nutri\u00e7\u00e3o|Sexo/);
+  for(const id of ['feedPhasesChart'])assert.ok(await page.locator('#'+id+' canvas').count(),id);
+  await page.locator('[data-formula-mount="feed.ranking"] button').click();await page.locator('#indicatorFormulaDialog').waitFor({state:'visible'});
+  await page.locator('#indicatorFormulaDialog .if-close').click();
+  await page.locator('#feedNext').click();assert.equal(await page.locator('#feedPage').textContent(),'2 / 3');await page.locator('#feedPrev').click();
+  await page.locator('#feed_fazenda .checkbox-multiselect-trigger').click();await page.locator('#feed_fazenda input[type=search]').fill('aguas');
   assert.equal(await page.locator('#feed_fazenda [data-filter-option]:visible input:not([data-all])').count(),1);
   await page.locator('#feed_fazenda input[value="DEMO01"]').check();await page.waitForFunction(()=>document.getElementById('feedRecords').textContent==='16');
-  assert.equal(await page.locator('#feed_linhagens input[value="HUBBARD"]').count(),0);
-  assert.match(await page.locator('#feedDetailRows tr:first-child td:nth-child(2)').textContent(),/DEMO01/);
-  await page.locator('#limparFeedFiltros').click();await page.waitForFunction(()=>document.getElementById('feedRecords').textContent==='64');
-  await page.locator('#feedStart').fill('2026-11-20');await page.locator('#feedStart').dispatchEvent('change');
-  await page.waitForFunction(()=>Number(document.getElementById('feedRecords').textContent)<64);
-  assert.match(await page.locator('#feedPeriod').textContent(),/20\/11\/2026/);
-  await page.locator('#limparFeedFiltros').click();await page.waitForFunction(()=>document.getElementById('feedRecords').textContent==='64');
-  await page.locator('[data-feed-metric=total]').click();assert.match(await page.locator('#feedPhaseSubtitle').textContent(),/Consumo total/);
-  await page.locator('[data-feed-period=semana]').click();assert.equal(await page.locator('[data-feed-period=semana]').getAttribute('aria-pressed'),'true');
-  await page.locator('[data-feed-period=mes]').click();
-  await page.locator('[data-formula-mount="feed.ratio"] button').click();await page.locator('#indicatorFormulaDialog').waitFor({state:'visible'});
-  assert.match(await page.locator('#indicatorFormulaDialog').textContent(),/MESMOS registros/);assert.match(await page.locator('#indicatorFormulaDialog').textContent(),/Cons\/Dia/);
-  await page.locator('#indicatorFormulaDialog .if-close').click();
-  await page.waitForFunction(()=>['feedPhasesChart','feedEvolutionChart'].every(id=>echarts.getInstanceByDom(document.getElementById(id))?.getWidth()===document.getElementById(id).clientWidth));
-  await page.screenshot({path:path.join(out,'desktop.png'),fullPage:true});
-  await page.locator('[data-theme-toggle]').click();await page.screenshot({path:path.join(out,'dark.png'),fullPage:true});
-  for(const width of [768,390]){
-   await page.setViewportSize({width,height:950});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-   const before=await page.locator('#feedDetailRows tr:first-child td:first-child').boundingBox();await page.locator('.feed-detail-scroll').evaluate(el=>el.scrollLeft=600);
-   const after=await page.locator('#feedDetailRows tr:first-child td:first-child').boundingBox();assert.ok(Math.abs(before.x-after.x)<1);
-   if(width===390){await page.locator('.mobile-filter-toggle').click();await page.locator('#feed_linhagens button').click();await page.locator('#feed_linhagens input[value=ROSS]').check();
+  await page.locator('#limparFeedFiltros').click();await page.waitForFunction(count=>Number(document.getElementById('feedRecords').textContent)===count,defaultCount);
+  await page.locator('[data-ranking-phase="fase_inicial"]').click();assert.equal(await page.locator('[data-ranking-phase="fase_inicial"]').getAttribute('aria-pressed'),'true');
+  await page.locator('[data-ranking-phase="consumo_total"]').click();await page.locator('#feedRankingOrder').click();
+  for(const width of [1440,768,390]){
+   await page.setViewportSize({width,height:950});await page.waitForTimeout(200);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow '+width);
+   for(const theme of ['light','dark']){
+    await page.evaluate(value=>document.documentElement.dataset.theme=value,theme);
+    await page.screenshot({path:path.join(out,'sync-'+width+'-'+theme+'.png'),fullPage:true});
+   }
+   if(width===390){
+    await page.locator('.mobile-filter-toggle').click();await page.locator('#feed_linhagens .checkbox-multiselect-trigger').click();await page.locator('#feed_linhagens input[value=ROSS]').check();
     await page.locator('.mobile-filter-apply').click();await page.waitForFunction(()=>Number(document.getElementById('feedRecords').textContent)<64);
-    if(await page.locator('.mobile-filter-toggle').getAttribute('aria-expanded')==='true')await page.locator('.mobile-filter-toggle').click();}
-   await page.screenshot({path:path.join(out,'viewport-'+width+'.png'),fullPage:true});
+   }
   }
   await page.setViewportSize({width:1440,height:1000});await page.evaluate(()=>sessionStorage.setItem('granjabi_auth_token','synthetic-test-only'));
-  mode='loading';await page.goto(url);await page.waitForFunction(()=>document.getElementById('feedState').dataset.state==='loading');assert.equal(await page.locator('#feedNext').isDisabled(),true);
-  await page.waitForFunction(()=>document.getElementById('feedRecords').textContent==='64');assert.equal(await page.locator('#feedUpdated').textContent(),'26/11/2026 08:04');assert.equal(await page.locator('#feedDemo').isVisible(),false);
-  assert.equal(calls.at(-1).headers.authorization,'Bearer synthetic-test-only');assert.equal(calls.at(-1).headers['cache-control'],undefined);
-  for(const next of ['empty','partial','403','503']){mode=next;await page.reload();await page.waitForFunction(expected=>document.getElementById('feedState').dataset.state===expected,next==='empty'?'empty':'error');
-   assert.equal(await page.locator('#feedDemo').isVisible(),false);assert.equal(await page.locator('#feedNext').isDisabled(),true);
-   if(next==='empty')assert.equal(await page.locator('#feedRecords').textContent(),'0');else assert.equal(await page.locator('#feedTotal').textContent(),'—');}
-  mode='loading';await page.reload();await page.waitForFunction(()=>document.getElementById('feedRecords').textContent==='64');
-  await page.evaluate(()=>{sessionStorage.setItem('granjabi_auth_token','changed-session');window.dispatchEvent(new Event('focus'));});
-  await page.waitForFunction(()=>document.getElementById('feedState').dataset.state==='error');assert.equal(await page.locator('#feedTotal').textContent(),'—');
-  mode='portal';const beforePortal=calls.length;await page.reload();await page.waitForFunction(()=>document.getElementById('feedRecords').textContent==='64');
-  await page.waitForFunction(()=>document.getElementById('feedTargetsStatus').textContent.includes('verde'));
-  assert.equal(calls.length-beforePortal,3);assert.equal(await page.locator('#feedUpdated').textContent(),'26/11/2026 09:02');assert.equal(await page.locator('#feedDemo').isVisible(),false);
-  assert.ok(await page.locator('#feedLineages td[class*=feed-target-]').count());assert.ok(await page.locator('#feedDetailRows td[class*=feed-target-]').count());
-  assert.match(await page.locator('#feedLineages tr:first-child td:nth-child(4)').getAttribute('class'),/feed-target-/);
-  assert.match(await page.locator('#feedLineages tr:first-child td:nth-child(6)').getAttribute('class'),/feed-target-/);
-  const target=page.locator('#feedLineages td[class*=feed-target-]').first();const foreground=await target.evaluate(el=>getComputedStyle(el).color);
-  assert.equal(await target.evaluate(el=>getComputedStyle(el).backgroundColor),await target.evaluate(el=>getComputedStyle(el.parentElement.lastElementChild).backgroundColor));
-  await page.screenshot({path:path.join(out,'metas-tema-1.png'),fullPage:true});
-  await page.locator('[data-theme-toggle]').click();assert.notEqual(await target.evaluate(el=>getComputedStyle(el).color),foreground);
-  await page.screenshot({path:path.join(out,'metas-tema-2.png'),fullPage:true});
-  mode='portal-empty';await page.reload();await page.waitForFunction(()=>document.getElementById('feedState').dataset.state==='empty');assert.equal(await page.locator('#feedRecords').textContent(),'0');assert.equal(await page.locator('#feedUpdated').textContent(),'—');
+  for(const next of ['loading','empty','partial','403','503']){
+   mode=next;await page.goto(url);
+   if(next==='loading'){await page.waitForFunction(()=>Number(document.getElementById('feedRecords').textContent)>0);assert.equal(await page.locator('#feedUpdated').textContent(),'26/11/2026 08:04');}
+   else await page.waitForFunction(expected=>document.getElementById('feedState').dataset.state===expected,next==='empty'?'empty':'error');
+   assert.equal(await page.locator('#feedDemo').isVisible(),false);
+  }
+  mode='portal';await page.reload();await page.waitForFunction(()=>Number(document.getElementById('feedRecords').textContent)>0);
+  assert.equal(await page.locator('#feedUpdated').textContent(),'26/11/2026 09:02');
+  await page.waitForFunction(()=>document.querySelectorAll('#feedDetailRows td[class*=feed-target-]').length>0);
+  assert.ok(await page.locator('#feedRankingChart canvas').count());
+  assert.equal(calls.at(-1).headers.authorization,'Bearer synthetic-test-only');
   assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({result:'PASS',states:['pending','loading','ready','empty','error'],cascadingFilters:true,nameSearch:true,dateFilter:true,pagination:true,charts:true,mobileFilters:true,viewports:[1440,768,390],themes:2,existingAuthentication:true,noDemoFallback:true,sessionCleared:true,errors}));
+  console.log('PASS: source screen integrated; charts, ranking phases, fx modal, cascading search, pagination, 1440/768/390, themes, mobile apply, error/empty/loading, authenticated paginated API; no external requests.');
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

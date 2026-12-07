@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {chromium}=require('C:/Users/vchaves/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
 const root=path.resolve(__dirname,'..'),out=path.join(root,'outputs/aviso-filtros-cabecalho-20261207');fs.mkdirSync(out,{recursive:true});
-const pages=['index.html','detalhes.html','lotes.html','historico.html','gpd-por-fase.html','acompanhamento-mortalidades.html','diferenca-aves-abatidas.html','consumo-medio-racao.html','formulas.html'];
+const pages=['index.html','detalhes.html','lotes.html','historico.html','gpd-por-fase.html','acompanhamento-mortalidades.html','diferenca-aves-abatidas.html','consumo-medio-racao.html'];
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});
  try{
