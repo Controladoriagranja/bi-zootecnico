@@ -13,6 +13,7 @@
         { id: "diferenca-abate", label: "Diferença de Aves Abatidas", href: "diferenca-aves-abatidas.html" },
         { id: "acompanhamento-mortalidades", label: "Acompanhamento Lan\u00e7. Mortalidades", href: "acompanhamento-mortalidades.html" },
         { id: "consumo-racao", label: "Consumo Médio de Ração", href: "consumo-medio-racao.html" },
+        { id: "calendario-produtividade", label: "Calend\u00e1rio de Produtividade", href: "calendario-produtividade.html" },
     ];
 
     const root = document.createElement("div");
