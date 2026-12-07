@@ -2,7 +2,7 @@
 window.MortalityLots=(()=>{
   const E=id=>document.getElementById(id);
   const H=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-  const N=(value,digits=2)=>value==null?'—':Number(value).toLocaleString('pt-BR',{minimumFractionDigits:digits,maximumFractionDigits:digits});
+  const N=(value,digits=2)=>value==null?'—':Number(value).toLocaleString('pt-BR',{minimumFractionDigits:(digits===3?2:digits),maximumFractionDigits:(digits===3?2:digits)});
   const date=value=>value?/^\d{4}-\d{2}-\d{2}$/.test(value)?value.split('-').reverse().join('/'):value:'—';
   let selection=null,controller=null,sequence=0,page=1,totalPages=0,initialized=false;
   function close(){controller?.abort();++sequence;selection=null;if(E('mortalityLotsDialog')?.open)E('mortalityLotsDialog').close();}

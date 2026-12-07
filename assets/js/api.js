@@ -31,7 +31,19 @@ const ApiActivity = (() => {
       notice.setAttribute("role", "status");
       notice.setAttribute("aria-live", "polite");
       notice.textContent = "Aplicando filtros…";
-      document.body.appendChild(notice);
+      const anchor = document.querySelector('.page-header .update-meta, .lotes-compact-header .update-meta');
+      const toolbar = anchor?.parentElement || document.querySelector('.page-header .header-toolbar, .page-header .heat-header-tools, .lotes-compact-header .card-actions');
+      if (toolbar) {
+        toolbar.classList.add('api-activity-toolbar');
+        notice.classList.add('api-filter-progress-header');
+        toolbar.insertBefore(notice, anchor || toolbar.firstChild);
+        const reference = anchor?.querySelector('strong');
+        if (reference && typeof getComputedStyle === 'function') {
+          notice.style.setProperty('--api-activity-font-size', getComputedStyle(reference).fontSize);
+        }
+      } else {
+        document.body.appendChild(notice);
+      }
     }
     notice.classList.toggle("hidden", pending === 0);
   }

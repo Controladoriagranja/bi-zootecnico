@@ -2,7 +2,7 @@
 window.ApiScreen = (() => {
   const charts = new Map();
   const escape = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const number = (value, decimals = 0) => value == null || !Number.isFinite(Number(value)) ? "—" : Number(value).toLocaleString("pt-BR", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  const number = (value, decimals = 0) => value == null || !Number.isFinite(Number(value)) ? "—" : Number(value).toLocaleString("pt-BR", { minimumFractionDigits: (decimals===3?2:decimals), maximumFractionDigits: (decimals===3?2:decimals) });
   const element = id => document.getElementById(id);
   function message(id, text, error = false) {
     const el = element(id);

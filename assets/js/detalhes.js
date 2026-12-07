@@ -375,8 +375,8 @@ function formatMetric(
     return number.toLocaleString(
         "pt-BR",
         {
-            minimumFractionDigits: digits,
-            maximumFractionDigits: digits
+            minimumFractionDigits: (digits===3?2:digits),
+            maximumFractionDigits: (digits===3?2:digits)
         }
     );
 }

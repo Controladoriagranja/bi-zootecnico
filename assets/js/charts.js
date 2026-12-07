@@ -8,7 +8,7 @@ window.ZooCharts = (() => {
         notation: "compact", maximumFractionDigits: 1
     });
     const decimalNumber = new Intl.NumberFormat("pt-BR", {
-        maximumFractionDigits: 3
+        maximumFractionDigits: 2
     });
     const axisNumber = value => Math.abs(Number(value)) >= 1000
         ? compactNumber.format(value) : decimalNumber.format(value);
@@ -143,7 +143,7 @@ window.ZooCharts = (() => {
                     const compact = chart.getWidth() < 500 && Math.abs(value) >= 1000;
                     return value.toLocaleString("pt-BR", compact
                         ? { notation: "compact", maximumFractionDigits: 1 }
-                        : { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) + (unit === "%" ? "%" : "");
+                        : { minimumFractionDigits: (decimals===3?2:decimals), maximumFractionDigits: (decimals===3?2:decimals) }) + (unit === "%" ? "%" : "");
                 } },
             labelLayout: { hideOverlap: true }
         };
@@ -184,7 +184,7 @@ window.ZooCharts = (() => {
                     const item = params[0];
 
                     const value = Number(item.value).toLocaleString("pt-BR", {
-                        minimumFractionDigits: decimals, maximumFractionDigits: decimals
+                        minimumFractionDigits: (decimals===3?2:decimals), maximumFractionDigits: (decimals===3?2:decimals)
                     });
                     // Canvas tooltip avoids HTML measurement expanding mobile viewports.
                     return wrapTooltip(item.name, chart.getDom().clientWidth)
@@ -255,7 +255,7 @@ window.ZooCharts = (() => {
 
         const formatEvolutionValue = value => value === null || value === undefined ? "—" :
             Number(value).toLocaleString("pt-BR", {
-                minimumFractionDigits: decimals, maximumFractionDigits: decimals
+                minimumFractionDigits: (decimals===3?2:decimals), maximumFractionDigits: (decimals===3?2:decimals)
             }) + (unit === "%" ? "%" : "");
         const newestYear = Math.max(...response.series.map(s => Number(s.ano)));
         const series = response.series.map(
