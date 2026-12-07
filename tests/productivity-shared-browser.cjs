@@ -1,4 +1,4 @@
-/* Local files + synthetic PCP fixtures; every external request is intercepted. */
+﻿/* Local files + synthetic PCP fixtures; every external request is intercepted. */
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const {chromium}=require('C:/Users/vchaves/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
 const root=path.resolve(__dirname,'..'),parent=path.dirname(root),pcp=path.join(parent,'BI-PCP');
@@ -40,6 +40,13 @@ const mock={addEventListener(){}};mock.window=mock;vm.createContext(mock);vm.run
   assert.equal(await frame.locator('#cgDiario').isVisible(),false);
   assert.equal(await frame.locator('#cgMensal').isVisible(),false);
   assert.ok(await frame.locator('#cgProdutividade').isVisible());
+  assert.equal(await frame.locator('#cgGrupo').evaluate(el=>el.closest('label').hidden),true);
+  assert.ok(await frame.locator('.cg-filters').evaluate(el=>el.classList.contains('cg-productivity-filters')));
+  const filterBounds=await frame.locator('.cg-filters').boundingBox();
+  assert.ok(filterBounds.height<=90,'Desktop filters should occupy one compact row');
+  const selectBounds=await frame.locator('#cgUnidadeMulti .checkbox-multiselect-trigger').boundingBox();
+  const weekBounds=await frame.locator('.cg-production-week-filter').boundingBox();
+  assert.ok(Math.abs((selectBounds.y+selectBounds.height/2)-(weekBounds.y+weekBounds.height/2))<=3,'Week checkbox aligned with controls');
   await frame.locator('[data-cg-month-period]').first().waitFor();
   await frame.locator('[data-cg-day="2026-11-02"]').click();
   assert.ok(await frame.locator('.cg-production-detail').isVisible());
@@ -84,4 +91,5 @@ const mock={addEventListener(){}};mock.window=mock;vm.createContext(mock);vm.run
   console.log(JSON.stringify({result:'PASS',canonicalPCP:true,onlyProductivity:true,dayDetail:true,monthly:true,viewports:[1440,768,390],themes:2,normalPCPPreserved:true,authenticatedRequests:calls.length,deniedAccessPreserved:true,errors}));
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
+
 
