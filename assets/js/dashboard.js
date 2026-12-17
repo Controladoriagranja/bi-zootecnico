@@ -561,7 +561,7 @@ function metricCard(
         <header class="metric-card-header">
             <div>
                 <h2>${metric.nome}</h2>
-                <p>Mensal por ano</p>
+                <p>${window.BI_METRIC_NOTES[metricId] || "Mensal por ano"}</p>
             </div>
 
             <div class="card-actions">

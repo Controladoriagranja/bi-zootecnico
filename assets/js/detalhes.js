@@ -414,7 +414,7 @@ function render({principal = true, evolucao = true} = {}) {
             "subtituloDetalhes"
         )
         .textContent =
-        "Rankings e evolução dos indicadores zootécnicos.";
+        window.BI_METRIC_NOTES[metricId] || "Rankings e evolução dos indicadores zootécnicos.";
 
     exibirAtualizacaoDados(document.getElementById('ultimaAtualizacao'),detalhesData);
 
