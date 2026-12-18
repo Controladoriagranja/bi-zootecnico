@@ -29,7 +29,7 @@
                     <img src="assets/img/logo-granja-brasilia-branca.png" alt="Granja Brasília" class="side-nav-logo">
                     <button class="side-nav-close" type="button" aria-label="Fechar menu">×</button>
                 </div>
-                <div class="side-nav-section-title">RELATÓRIO ZOOTÉCNICO</div>
+                <div class="side-nav-section-title">RELATÓRIO PRODUÇÃO DE FRANGO</div>
             </div>
             <nav class="side-nav-links">
                 ${items.map(item => `

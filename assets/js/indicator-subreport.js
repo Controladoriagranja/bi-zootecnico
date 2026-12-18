@@ -30,8 +30,8 @@
     if (url.origin !== location.origin || !url.pathname.endsWith('/detalhes.html')) return;
     event.preventDefault();
     if (!dialog) {
-      dialog = document.createElement('dialog'); dialog.className = 'indicator-subreport'; dialog.setAttribute('aria-label','Detalhamento Zootécnico');
-      dialog.innerHTML = '<header class="subreport-header"><strong>Detalhamento Zootécnico</strong><div class="subreport-actions"><button type="button" class="button subreport-back">Voltar à tela de Desempenho</button></div></header><iframe title="Detalhamento do indicador"></iframe>';
+      dialog = document.createElement('dialog'); dialog.className = 'indicator-subreport'; dialog.setAttribute('aria-label','Detalhamento Produção de Frango');
+      dialog.innerHTML = '<header class="subreport-header"><strong>Detalhamento Produção de Frango</strong><div class="subreport-actions"><button type="button" class="button subreport-back">Voltar à tela de Desempenho</button></div></header><iframe title="Detalhamento do indicador"></iframe>';
       document.body.append(dialog); frame = dialog.querySelector('iframe');
       const loading=document.createElement('div');loading.className='zoo-loading-stage zoo-loading-mark';loading.textContent='Abrindo detalhamento…';loading.setAttribute('role','status');loading.hidden=true;dialog.append(loading);
       frame.addEventListener('load',()=>{if(frame.getAttribute('src')!=='about:blank')loading.hidden=true;});
