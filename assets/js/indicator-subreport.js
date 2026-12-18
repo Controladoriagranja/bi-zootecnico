@@ -33,6 +33,9 @@
       dialog = document.createElement('dialog'); dialog.className = 'indicator-subreport'; dialog.setAttribute('aria-label','Detalhamento Zootécnico');
       dialog.innerHTML = '<header class="subreport-header"><strong>Detalhamento Zootécnico</strong><div class="subreport-actions"><button type="button" class="button subreport-back">Voltar à tela de Desempenho</button></div></header><iframe title="Detalhamento do indicador"></iframe>';
       document.body.append(dialog); frame = dialog.querySelector('iframe');
+      const loading=document.createElement('div');loading.className='zoo-loading-stage zoo-loading-mark';loading.textContent='Abrindo detalhamento…';loading.setAttribute('role','status');loading.hidden=true;dialog.append(loading);
+      frame.addEventListener('load',()=>{if(frame.getAttribute('src')!=='about:blank')loading.hidden=true;});
+      dialog.addEventListener('close',()=>{loading.hidden=true;});
       dialog.querySelector('.subreport-back').onclick = () => dialog.close();
       maximize(dialog, dialog.querySelector('.subreport-actions'));
       dialog.addEventListener('close', () => { frame.src = 'about:blank'; trigger?.focus(); });
@@ -40,7 +43,7 @@
         if (e.origin === location.origin && e.source === frame.contentWindow && e.data?.type === 'zoo:close-subreport') dialog.close();
       });
     }
-    trigger = link; url.searchParams.set('subrelatorio','1'); frame.src = url.href; dialog.showModal();
+    trigger = link; url.searchParams.set('subrelatorio','1'); dialog.querySelector('.zoo-loading-stage').hidden=false;frame.src = url.href; dialog.showModal();
   });
   new MutationObserver(() => {
     document.querySelectorAll('.cg-cond-dialog').forEach(dialog => {

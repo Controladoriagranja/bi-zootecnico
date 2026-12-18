@@ -1,0 +1,17 @@
+/* Presentation only. One SVG, cached locally, for every loading label. */
+:root {--zoo-loader-shadow:drop-shadow(0 1px 1px rgb(30 20 15 / .16))}
+:root[data-theme="dark"] {--zoo-loader-shadow:drop-shadow(0 1px 2px rgb(0 0 0 / .45)) drop-shadow(0 0 1px rgb(255 235 210 / .2))}
+.zoo-loading-mark::before {
+  content:"";display:inline-block;width:24px;height:24px;flex:0 0 24px;
+  margin-inline-end:7px;vertical-align:middle;box-sizing:border-box;
+  background:url('../img/rooster-loading.svg') center/contain no-repeat;
+  filter:var(--zoo-loader-shadow);pointer-events:none;
+}
+.api-filter-progress.zoo-loading-mark::before {border:0;border-radius:0;animation:none;margin:0;width:24px;height:24px}
+td.zoo-loading-mark::before {width:19px;height:19px;vertical-align:middle}
+.zoo-loading-stage {position:absolute;inset:64px 0 0;display:flex;align-items:center;justify-content:center;gap:12px;background:var(--background);color:var(--muted-foreground);z-index:2;padding:20px;text-align:center;pointer-events:none}
+.zoo-loading-stage[hidden] {display:none}
+.zoo-loading-stage::before {width:64px;height:64px;flex-basis:64px;margin:0}
+@media(max-width:767px){.zoo-loading-mark::before{width:22px;height:22px;flex-basis:22px}.zoo-loading-stage::before{width:48px;height:48px;flex-basis:48px}.zoo-loading-stage{inset:92px 0 0;font-size:13px}}
+@media(forced-colors:active){.zoo-loading-mark::before{filter:none}}
+@media(prefers-reduced-motion:reduce){.zoo-loading-mark::before{background-image:url('../img/rooster-loading-static.svg')}}
