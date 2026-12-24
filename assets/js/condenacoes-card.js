@@ -11,7 +11,7 @@ window.ZooCondenacoes=(()=>{
   container.insertBefore(card,container.querySelector('.metric-card-birds'));const monthNumbers=months.map(m=>Number(m.numero));
   card.querySelector('.zoo-cond-details').onclick=()=>open({ano:years.join(','),mes:monthNumbers.join(',')});
   if(!years.length||!months.length){card.querySelector('.zoo-cond-state').textContent='Sem período selecionado.';return;}
-  const request=(year,month)=>{const key=JSON.stringify([year,month,revision]);if(!cache.has(key)){const promise=(async()=>{const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),120000);try{return await ZooCondenacoesOficial.load(apiGet,year,[month],{signal:controller.signal});}finally{clearTimeout(timer);}})().then(r=>{if(!r.ok)throw Error('Resposta incompleta');return r;}).catch(e=>{cache.delete(key);throw e;});cache.set(key,promise);}return cache.get(key);};
+  const request=(year,selected)=>{const key=JSON.stringify([year,selected,revision]);if(!cache.has(key)){const promise=(async()=>{const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),120000);try{return await ZooCondenacoesOficial.load(apiGet,year,selected,{signal:controller.signal});}finally{clearTimeout(timer);}})().then(r=>{if(!r.ok)throw Error('Resposta incompleta');return r;}).catch(e=>{cache.delete(key);throw e;});cache.set(key,promise);}return cache.get(key);};
   const results=years.map(()=>({status:'pending',value:{totais_mensais:{},percentual:null},failed:0}));
   function paint(){
    if(!card.isConnected)return;const responses=results.map(r=>r.value),failed=results.some(r=>r.failed>0),pending=results.filter(r=>r.status==='pending').length;
@@ -22,7 +22,8 @@ window.ZooCondenacoes=(()=>{
    card.querySelectorAll('.zoo-cond-value').forEach(button=>{const month=months.find(m=>String(m.numero)===button.dataset.month);button.title=month?'Abrir detalhamento de '+(month.nome||month.label||month.numero)+'/'+button.dataset.year:'Abrir detalhamento do acumulado/'+button.dataset.year;button.onclick=()=>open({ano:button.dataset.year,mes:button.dataset.month});});
   }
   paint();
-  (async()=>{for(const month of monthNumbers){if(!card.isConnected)return;await Promise.all(years.map(async(year,i)=>{const result=results[i];try{const r=await request(year,month);Object.assign(result.value.totais_mensais,r.totais_mensais);}catch(error){result.failed++;console.warn('Condenacoes',year,month,error);}finally{paint();}}));}for(const result of results){result.status=result.failed?'rejected':'fulfilled';const rows=Object.values(result.value.totais_mensais);const kg=rows.reduce((sum,r)=>sum+r.kg,0),live=rows.reduce((sum,r)=>sum+r.peso_vivo_kg,0);result.value.percentual=!result.failed&&live>0?kg/live:null;}paint();})();
+  years.forEach(async(year,i)=>{const result=results[i];try{const full=await request(year,monthNumbers);Object.assign(result.value.totais_mensais,full.totais_mensais);}catch(error){console.warn('Condenacoes anual',year,error);for(let offset=0;offset<monthNumbers.length;offset+=2){if(!card.isConnected)return;await Promise.all(monthNumbers.slice(offset,offset+2).map(async month=>{try{const r=await request(year,[month]);Object.assign(result.value.totais_mensais,r.totais_mensais);}catch(error){result.failed++;console.warn('Condenacoes',year,month,error);}finally{paint();}}));}}finally{result.status=result.failed?'rejected':'fulfilled';const rows=Object.values(result.value.totais_mensais);const kg=rows.reduce((sum,r)=>sum+r.kg,0),live=rows.reduce((sum,r)=>sum+r.peso_vivo_kg,0);result.value.percentual=!result.failed&&live>0?kg/live:null;paint();}});
+
 
  }
  return {render};
