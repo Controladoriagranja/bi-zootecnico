@@ -6,10 +6,10 @@ window.ZooCondenacoesOficial = (() => {
   const date=value=>/^\d{4}-\d{2}-\d{2}/.exec(String(value||''))?.[0]||null;
   const number=value=>value===null||value===undefined||value===''?null:Number.isFinite(Number(value))?Number(value):null;
   const company=value=>({'AVE NOVA':'10','AVENOVA':'10','AVE':'10','REAL ALIMENTOS':'111','REAL':'111','RA':'111','10':'10','111':'111'}[String(value||'').trim().toUpperCase()]);
-  async function weights(get,table,inicio,fim) {
+  async function weights(get,table,inicio,fim,options={}) {
     const rows=[]; let total=null;
     for(let page=1;;page++) {
-      const r=await get('/api/pcp/dados/'+table,{inicio,fim,descricao:weightDescription,pagina:page,tamanho:1000},{silent:true});
+      const r=await get('/api/pcp/dados/'+table,{inicio,fim,descricao:weightDescription,pagina:page,tamanho:1000},{...options,silent:true});
       if(!r.ok||r.tabela!==table||!Array.isArray(r.dados)||r.pagina!==page||!Number.isSafeInteger(r.total)||r.total<0||!Number.isSafeInteger(r.tamanho)||r.tamanho<1)throw Error('Pesos oficiais indisponíveis.');
       if(total===null)total=r.total;
       if(r.total!==total||r.dados.length>r.tamanho)throw Error('A base oficial mudou durante a consulta.');
@@ -64,13 +64,13 @@ window.ZooCondenacoesOficial = (() => {
     }
     return {ok:true,percentual:live>0?kg/live:null,peso_condenado_kg:kg,peso_vivo_kg:live,totais_mensais,fonte:'cirurgico-geral',data_limite:report.data_limite};
   }
-  async function load(get,year,months) {
-    const report=await get('/api/pcp/comparativo/cirurgico-geral',{ano:year,mes:months.join(',')},{silent:true});
+  async function load(get,year,months,options={}) {
+    const report=await get('/api/pcp/comparativo/cirurgico-geral',{ano:year,mes:months.join(',')},{...options,silent:true});
     if(!report.ok||!date(report.data_limite))throw Error('Consulta oficial incompleta.');
     if(!Array.isArray(report.dias)||!report.dias.length)return consolidate(report,[],[],year,months);
     const inicio=year+'-'+String(Math.min(...months)).padStart(2,'0')+'-01';
     const last=new Date(Date.UTC(Number(year),Math.max(...months),0)).toISOString().slice(0,10),fim=last<date(report.data_limite)?last:date(report.data_limite);
-    const [daily,shifts]=await Promise.all([weights(get,'diario_industria',inicio,fim),weights(get,'diario_industria_turnos',inicio,fim)]);
+    const [daily,shifts]=await Promise.all([weights(get,'diario_industria',inicio,fim,options),weights(get,'diario_industria_turnos',inicio,fim,options)]);
     return consolidate(report,daily,shifts,year,months);
   }
   return {load,consolidate};
