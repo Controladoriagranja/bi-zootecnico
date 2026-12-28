@@ -656,7 +656,7 @@ function renderDashboard() {
         }
     );
 
-    if (dashboardData.carga_completa !== false) ZooCondenacoes.render(container,{years:visibleYears(),months:visibleMonths(),revision:dashboardData.atualizado_em});
+    ZooCondenacoes.render(container,{years:visibleYears(),months:visibleMonths(),revision:dashboardData.atualizado_em});
 
     document
         .getElementById(
