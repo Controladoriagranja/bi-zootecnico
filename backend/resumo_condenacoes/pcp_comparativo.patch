@@ -1,0 +1,64 @@
+--- a/pcp_comparativo.py
++++ b/pcp_comparativo.py
+@@ -461,7 +461,7 @@
+ # Identity is the original Agrosys report row, excluding ingestion metadata.
+ MOVIMENTOS_DISTINTOS="SELECT DISTINCT codigo,descricao,data,turno,peso_liquido_mov,volumes_mov,usuario,nota_fiscal,cliente,galpao,lote,observacao,dt_sistema,hr_sistema,transacao,descricao_produto,empresa,armazem FROM pcp.estoque_por_transacao WHERE data BETWEEN %s AND %s AND transacao IN ('27','29','38')"
+ 
+-def calcular_cirurgico(daily,turnos,moves,products,agrupar_domingo=False,agrupar_ano=False):
++def calcular_cirurgico(daily,turnos,moves,products,agrupar_domingo=False,agrupar_ano=False,resumo_condenacao=False):
+     codes=cadastro_codigos(products,extra=True,mix=True)
+     family_codes={}
+     for r in products:
+@@ -526,6 +526,19 @@
+         nums=[asa,coxa,peito,F('SAMBIQUIRA')+equiv*.0081,pes,F('MOELA')+equiv*.0117,figado,F('CORACAO'),cms,F('PELE'),cond,base,base,base-cms]
+         dens=[net]*8+[vivo,file,cond_den,vivo,net,vivo]
+         facts[d,col]={'numeradores':nums,'denominadores':dens}
++    if resumo_condenacao:
++        # Reutiliza exatamente o numerador/denominador oficiais do indicador 11.
++        # Uma unica transacao fornece ambos, sem conciliar snapshots de varias chamadas HTTP.
++        totals=defaultdict(lambda:{'kg':0.0,'peso_vivo_kg':0.0})
++        destination=dia_cirurgico if agrupar_domingo else lambda d:d
++        for (d,col),fact in facts.items():
++            numerator,denominator=fact['numeradores'][10],fact['denominadores'][10]
++            if numerator is None or denominator<=0:continue
++            total=totals[destination(d).strftime('%Y-%m')]
++            total['kg']+=numerator;total['peso_vivo_kg']+=denominator
++        for total in totals.values():total['percentual']=total['kg']/total['peso_vivo_kg'] if total['peso_vivo_kg']>0 else None
++        kg=sum(t['kg'] for t in totals.values());live=sum(t['peso_vivo_kg'] for t in totals.values())
++        return {'ok':True,'contrato':'condenacoes-oficial-v1','fonte':'cirurgico-geral','percentual':kg/live if live>0 else None,'peso_condenado_kg':kg,'peso_vivo_kg':live,'totais_mensais':dict(totals)}
+     def aggregate(keys):
+         selected=[facts[k] for k in keys if k in facts]
+         values=[]
+@@ -549,6 +562,24 @@
+             for year in sorted({d.year for d in dates})
+         ]
+     return _heatmap_result
++
++def consultar_resumo_condenacao(banco,years,months,cutoff):
++    start=date(min(years),min(months),1)-timedelta(days=1)
++    lastyear,lastmonth=max(years),max(months)
++    end=min(cutoff,date(lastyear+lastmonth//12,lastmonth%12+1,1)-timedelta(days=1))
++    descriptions=['Cabeças','Peso Vivo(-D+A)','Mortos Transporte (Kg)','Peso Condenação(Descon Rendi)','Quilos Cond (Tot+Par)','% Cond (Tot+Par Quilos)']
++    with banco() as conn:
++        conn.execute('SET LOCAL max_parallel_workers_per_gather=0')
++        daily=conn.execute("SELECT data,empresa,secao,descricao,codigo,sum(quantidade) quantidade FROM pcp.diario_industria WHERE data BETWEEN %s AND %s AND empresa='Real Alimentos' AND descricao=ANY(%s) GROUP BY data,empresa,secao,descricao,codigo",(start,end,descriptions)).fetchall()
++        shifts=conn.execute("SELECT data,empresa,turno_codigo,secao,descricao,codigo,sum(quantidade) quantidade FROM pcp.diario_industria_turnos WHERE data BETWEEN %s AND %s AND empresa='Ave Nova' AND descricao=ANY(%s) GROUP BY data,empresa,turno_codigo,secao,descricao,codigo",(start,end,descriptions)).fetchall()
++        updated=conn.execute("SELECT greatest((SELECT max(importado_em) FROM pcp.diario_industria WHERE data BETWEEN %s AND %s),(SELECT max(importado_em) FROM pcp.diario_industria_turnos WHERE data BETWEEN %s AND %s)) ultima",(start,end,start,end)).fetchone()['ultima']
++    daily=agrupar_domingo_cirurgico(daily,years,months,cutoff,preservar_data=True)
++    shifts=agrupar_domingo_cirurgico(shifts,years,months,cutoff,preservar_data=True)
++    result=calcular_cirurgico(daily,shifts,[],[],agrupar_domingo=True,resumo_condenacao=True)
++    for year in years:
++        for month in months:result['totais_mensais'].setdefault(f'{year}-{month:02d}',{'kg':0.0,'peso_vivo_kg':0.0,'percentual':None})
++    return {**result,'data_limite':cutoff,'ultima_atualizacao':updated}
++
+ 
+ def selecionados(value):
+     return {v for v in str(value or '').split(',') if v}
+@@ -822,6 +853,7 @@
+     def cirurgico(request:Request,ano:str|None=Query(None,max_length=500,pattern=r'^\d{4}(,\d{4})*$'),mes:str|None=Query(None,max_length=40,pattern=r'^\d{1,2}(,\d{1,2})*$')):
+         cutoff=limite_dados();years=sorted(int(x) for x in selecionados(ano)) or [cutoff.year];months=sorted(int(x) for x in selecionados(mes)) or [cutoff.month]
+         if any(y<2020 or y>2100 for y in years) or any(m<1 or m>12 for m in months):raise HTTPException(422,'Ano ou mês inválido')
++        if request.query_params.get('resumo')=='condenacoes':return consultar_resumo_condenacao(banco,years,months,cutoff)
+         year=','.join(map(str,years));month=','.join(map(str,months))
+         start=date(min(years),min(months),1);lastyear=max(years);lastmonth=max(months);end=min(cutoff,date(lastyear+lastmonth//12,lastmonth%12+1,1)-timedelta(days=1))
+         source_start=start-timedelta(days=1)

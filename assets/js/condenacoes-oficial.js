@@ -65,7 +65,31 @@ window.ZooCondenacoesOficial = (() => {
     return {ok:true,percentual:live>0?kg/live:null,peso_condenado_kg:kg,peso_vivo_kg:live,totais_mensais,fonte:'cirurgico-geral',data_limite:report.data_limite};
   }
   async function load(get,year,months,options={}) {
-    const report=await get('/api/pcp/comparativo/cirurgico-geral',{ano:year,mes:months.join(',')},{...options,silent:true});
+    let report;
+    for(let attempt=0;;attempt++){
+      try{report=await get('/api/pcp/comparativo/cirurgico-geral',{ano:year,mes:months.join(','),resumo:'condenacoes'},{...options,silent:true});break;}
+      catch(error){
+        if(options.signal?.aborted)throw new DOMException('Consulta cancelada','AbortError');
+        if(error.name==='AbortError'||attempt>=2||![0,408,429,500,502,503,504].includes(Number(error.status??0)))throw error;
+        await new Promise((resolve,reject)=>{
+          const signal=options.signal,abort=()=>{clearTimeout(timer);signal?.removeEventListener('abort',abort);reject(new DOMException('Consulta cancelada','AbortError'));};
+          const timer=setTimeout(()=>{signal?.removeEventListener('abort',abort);resolve();},500*(attempt+1));
+          signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();
+        });
+      }
+    }
+    if(report.contrato==='condenacoes-oficial-v1'){
+      if(report.ok!==true||!date(report.data_limite)||!report.totais_mensais)throw Error('Resumo oficial incompleto.');
+      let kg=0,live=0;
+      for(const month of months){
+        const row=report.totais_mensais[year+'-'+String(month).padStart(2,'0')];
+        if(!row||!Number.isFinite(row.kg)||!Number.isFinite(row.peso_vivo_kg)||row.peso_vivo_kg<0||!(row.percentual===null||Number.isFinite(row.percentual)))throw Error('Componentes oficiais incompletos.');
+        if(row.peso_vivo_kg>0?(!Number.isFinite(row.percentual)||Math.abs(row.kg/row.peso_vivo_kg-row.percentual)>1e-10):row.percentual!==null)throw Error('Percentual oficial inconsistente.');
+        kg+=row.kg;live+=row.peso_vivo_kg;
+      }
+      if(!Number.isFinite(report.peso_condenado_kg)||!Number.isFinite(report.peso_vivo_kg)||Math.abs(kg-report.peso_condenado_kg)>Math.max(1e-5,Math.abs(kg)*1e-10)||Math.abs(live-report.peso_vivo_kg)>Math.max(1e-5,Math.abs(live)*1e-10)||(live>0?(!Number.isFinite(report.percentual)||Math.abs(kg/live-report.percentual)>1e-10):report.percentual!==null))throw Error('Acumulado oficial inconsistente.');
+      return report;
+    }
     if(!report.ok||!date(report.data_limite))throw Error('Consulta oficial incompleta.');
     if(!Array.isArray(report.dias)||!report.dias.length)return consolidate(report,[],[],year,months);
     const inicio=year+'-'+String(Math.min(...months)).padStart(2,'0')+'-01';
