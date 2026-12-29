@@ -85,3 +85,7 @@ body[data-page="custo-frango-vivo"]{height:auto;overflow:auto}
 #detailTable .cost-table tbody th,#detailTable .cost-table thead tr:first-child th:first-child{border-right:1px solid var(--border)}
 
 #detailTable .cost-table tbody td.month-value{text-align:center;border-right:1px solid var(--border)}
+
+.cost-filters>label{display:flex;flex-direction:column;gap:5px;flex:1 1 150px;min-width:140px;font-size:11px;color:var(--muted-foreground)}
+.cost-filters .checkbox-multiselect{width:100%;min-width:0;color:var(--foreground)}
+.cost-filters .button,.cost-filters .cost-mode{flex-shrink:0;white-space:nowrap}
