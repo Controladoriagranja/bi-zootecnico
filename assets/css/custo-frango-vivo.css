@@ -77,3 +77,9 @@ body[data-page="custo-frango-vivo"]{height:auto;overflow:auto}
 .cost-mode{display:flex;align-items:center;gap:3px;padding:3px;border:1px solid var(--border);border-radius:9px;background:var(--secondary);height:36px;flex-shrink:0}.cost-mode button{min-height:28px;height:28px;padding:4px 11px;border:0;border-radius:6px;background:transparent;color:var(--muted-foreground);font-size:11px;white-space:nowrap;cursor:pointer}.cost-mode button[aria-pressed="true"]{background:var(--card);color:var(--primary);box-shadow:0 1px 3px #0002;font-weight:600}.cost-filters select:disabled{opacity:.55;cursor:default}.cost-overview .cost-table th,.cost-overview .cost-table td{white-space:nowrap}
 
 .cost-chart{width:100%;height:420px;min-height:300px}.cost-overview:has(.cost-chart:not([hidden])){padding-bottom:18px}@media(max-width:600px){.cost-chart{height:350px}}
+
+/* Period separators: quantity/value and unit cost form one monthly group. */
+#detailTable .cost-table thead tr:first-child th[colspan="2"]{border-right:1px solid #ffffff70}
+#detailTable .cost-table thead tr:nth-child(2) th:nth-child(even){border-right:1px solid #ffffff70}
+#detailTable .cost-table tbody td:nth-child(2n+3){border-right:1px solid var(--border)}
+#detailTable .cost-table tbody th,#detailTable .cost-table thead tr:first-child th:first-child{border-right:1px solid var(--border)}
