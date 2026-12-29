@@ -6,6 +6,7 @@
     const current = document.body.dataset.page || "";
 
     const items = [
+        { id: "custo-frango-vivo", label: "Custo de Frango Vivo", href: "custo-frango-vivo.html" },
         { id: "desempenho", label: "Desempenho Lotes Fechados", href: "index.html" },
         { id: "gpd-fases", label: "GPD por Fase", href: "gpd-por-fase.html" },
         { id: "lotes", label: "Lotes em Criação", href: "lotes.html" },
