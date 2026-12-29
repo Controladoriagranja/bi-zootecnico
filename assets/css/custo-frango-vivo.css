@@ -83,3 +83,5 @@ body[data-page="custo-frango-vivo"]{height:auto;overflow:auto}
 #detailTable .cost-table thead tr:nth-child(2) th:nth-child(even){border-right:1px solid #ffffff70}
 #detailTable .cost-table tbody td:nth-child(2n+3){border-right:1px solid var(--border)}
 #detailTable .cost-table tbody th,#detailTable .cost-table thead tr:first-child th:first-child{border-right:1px solid var(--border)}
+
+#detailTable .cost-table tbody td.month-value{text-align:center;border-right:1px solid var(--border)}
