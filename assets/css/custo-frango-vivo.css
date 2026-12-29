@@ -43,7 +43,7 @@ body[data-page="custo-frango-vivo"]{height:auto;overflow:auto}
 #detailTable .cost-table{table-layout:fixed}
 #detailTable .cost-table tbody th{white-space:normal;line-height:16px}
 #detailTable .cost-table td{height:23px}
-.selected{box-shadow:inset 0 0 0 2px var(--accent)}
+.cost-table th.selected{box-shadow:none}
 .positive{color:#07814f}.negative{color:#c51f32}#status.error{color:#b42332}
 [hidden]{display:none!important}
 @media(max-width:700px){.heading{justify-content:flex-start;padding-right:95px}.heading h2{font-size:12px}.cost-overview .cost-scroll{max-width:100%}}
