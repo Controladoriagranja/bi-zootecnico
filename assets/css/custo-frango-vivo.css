@@ -91,3 +91,22 @@ body[data-page="custo-frango-vivo"]{height:auto;overflow:auto}
 .cost-filters .button,.cost-filters .cost-mode{flex-shrink:0;white-space:nowrap}
 
 .cost-detail-heading{margin:8px 0 12px;min-height:32px}.cost-detail-heading h2{font-size:14px}.cost-detail-block .cost-scroll{max-height:none}.cost-detail-block .cost-table td{border-right:1px solid var(--border)}
+
+/* Resumos compactos: as duas visões ocupam a mesma faixa da página. */
+#overview{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+#overview>.cost-overview{min-width:0;margin:0;padding:12px}
+#overview .cost-scroll{width:100%;max-width:100%;max-height:none}
+#overview .cost-table{width:100%;table-layout:fixed}
+#overview .cost-table th,#overview .cost-table td{height:25px;padding:4px 8px;font-size:12px;line-height:16px}
+#overview .cost-table th:first-child{width:34%;min-width:0;max-width:none;white-space:normal}
+#overview .cost-table h2{line-height:18px}
+@media(min-width:1050px){
+ #overview{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #overview:has(>.cost-overview:only-child){grid-template-columns:minmax(0,1fr)}
+ #overview:has(>.cost-overview:only-child) .cost-scroll{max-width:1000px}
+}
+@media(min-width:1050px) and (max-height:800px){
+ body[data-page="custo-frango-vivo"] .app-shell{padding-top:10px;padding-bottom:10px}
+ #overview>.cost-overview{padding:10px}
+ #overview .cost-table th,#overview .cost-table td{height:22px;padding:2px 7px;line-height:16px}
+}
