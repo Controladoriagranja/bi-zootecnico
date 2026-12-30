@@ -89,3 +89,5 @@ body[data-page="custo-frango-vivo"]{height:auto;overflow:auto}
 .cost-filters>label{display:flex;flex-direction:column;gap:5px;flex:1 1 150px;min-width:140px;font-size:11px;color:var(--muted-foreground)}
 .cost-filters .checkbox-multiselect{width:100%;min-width:0;color:var(--foreground)}
 .cost-filters .button,.cost-filters .cost-mode{flex-shrink:0;white-space:nowrap}
+
+.cost-detail-heading{margin:8px 0 12px;min-height:32px}.cost-detail-heading h2{font-size:14px}.cost-detail-block .cost-scroll{max-height:none}.cost-detail-block .cost-table td{border-right:1px solid var(--border)}
