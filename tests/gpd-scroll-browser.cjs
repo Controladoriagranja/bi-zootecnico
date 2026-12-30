@@ -51,15 +51,17 @@ function payload(unit,empty=false,scroll=false){
   option=await getChart();assert.deepEqual(option.xAxis[0].data,['2025','2026']);assert.equal(option.series[0].data[1],30);
   scenario='scroll';await page.reload();
   await page.waitForFunction(()=>document.querySelectorAll('#phaseBody tr').length===6);
-  let current=await getChart();assert.equal(current.dataZoom[0].endValue-current.dataZoom[0].startValue,3);
+  let current=await getChart();assert.equal(current.dataZoom[0].endValue-current.dataZoom[0].startValue,7);
   const bar=page.locator('#phaseChart .chart-native-scroll');await bar.waitFor({state:'visible'});
   const requestCount=queries.length;
+  assert.equal(current.yAxis[0].minInterval,1);assert.equal(await page.evaluate(()=>echarts.getInstanceByDom(document.querySelector('#phaseChart')).getOption().yAxis[0].axisLabel.formatter(1234)),'1.234');
+  assert.equal(current.series[0].label.fontSize,11);assert(current.series[0].label.backgroundColor);assert.equal(current.series[0].labelLayout.hideOverlap,true);
   const extent=()=>page.evaluate(()=>echarts.getInstanceByDom(document.querySelector('#phaseChart')).getModel().getComponent('yAxis').axis.scale.getExtent());
   assert((await extent())[1]<100,'off-screen outlier must not flatten current values');
   await bar.evaluate(el=>{el.scrollLeft=0;el.dispatchEvent(new Event('scroll'));});
   await page.waitForFunction(()=>echarts.getInstanceByDom(document.querySelector('#phaseChart')).getOption().dataZoom[0].startValue===0);
   assert((await extent())[1]>9000,'scale follows visible outlier');assert.equal(queries.length,requestCount,'scroll must not fetch');
-  for(const [unit,size] of [['dia',7],['mes',12],['ano',4],['semana',4]]){
+  for(const [unit,size] of [['dia',7],['mes',12],['ano',4],['semana',8]]){
     await page.locator(`[data-phase-unit="${unit}"]`).click();
     await page.waitForFunction(u=>document.querySelector('#phaseContext').textContent.startsWith({dia:'Dia',mes:'M\u00eas',ano:'Ano',semana:'Semana'}[u]),unit);
     const o=await getChart();assert.equal(o.dataZoom[0].endValue-o.dataZoom[0].startValue,size-1);
@@ -69,10 +71,10 @@ function payload(unit,empty=false,scroll=false){
     const layout=await page.evaluate(()=>{const el=document.querySelector('#phaseFilters');const fields=[...el.children];return {wrap:getComputedStyle(el).flexWrap,tops:fields.map(f=>f.getBoundingClientRect().top),overflow:document.documentElement.scrollWidth>innerWidth+1}});
     if(layout.overflow)console.log(await page.evaluate(()=>[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,12).map(e=>[e.tagName,e.id,e.className,e.getBoundingClientRect().right])));assert.equal(layout.wrap,'nowrap');assert(layout.tops.every(t=>Math.abs(t-layout.tops[0])<1));assert.equal(layout.overflow,false,`overflow at ${width}`);
   }
-  await page.locator('[data-theme-toggle]').click();assert.equal((await getChart()).dataZoom[0].endValue-(await getChart()).dataZoom[0].startValue,3);
+  await page.locator('[data-theme-toggle]').click();assert.equal((await getChart()).dataZoom[0].endValue-(await getChart()).dataZoom[0].startValue,7);
   await page.setViewportSize({width:1440,height:1000});
   scenario='failure';await page.locator('#phaseClear').click();await page.locator('#phaseError').waitFor({state:'visible'});assert.equal(await page.locator('#phaseBody tr').count(),0);
   scenario='empty';await page.locator('#phaseClear').click();await page.waitForFunction(()=>document.querySelector('#phaseContext').textContent.includes('0 lotes'));
-  assert.deepEqual(errors,[]);console.log('PASS: native scroll, 4 weeks / 7 days / 12 months / 4 years, visible Y-scale, no fetch on scroll, simple means, nulls, themes, responsive widths, error and empty');
+  assert.deepEqual(errors,[]);console.log('PASS: native scroll, 8 weeks / 7 days / 12 months / 4 years, visible Y-scale, no fetch on scroll, simple means, nulls, themes, responsive widths, error and empty');
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -47,7 +47,7 @@
 
 
     const count=data.periodos.length,narrow=E('phaseChart').clientWidth<600;
-    const visible={dia:7,semana:4,mes:12,ano:4}[unit];
+    const visible={dia:7,semana:8,mes:12,ano:4}[unit];
     const oldZoom=previous.dataZoom?.[0];
     const start=oldZoom?.startValue??Math.max(0,count-visible);
     const end=oldZoom?.endValue??Math.max(0,count-1);
@@ -62,11 +62,11 @@
 
       legend:{type:'scroll',top:0,selected:previous.legend?.[0]?.selected||{},textStyle:{color:c('--foreground'),fontSize:11}},
 
-      grid:{left:62,right:28,top:48,bottom:70},
+      grid:{left:64,right:48,top:58,bottom:70},
 
       xAxis:{type:'category',data:data.periodos.map(p=>unit!=='semana'?label(p):`S${p.semana} · ${p.inicio.slice(8,10)}/${p.inicio.slice(5,7)}`),boundaryGap:false,axisLine:{lineStyle:{color:c('--border')}},axisLabel:{color:c('--muted-foreground'),fontSize:10,rotate:narrow?35:0,hideOverlap:true}},
 
-      yAxis:{type:'value',scale:true,min:range=>range.min-Math.max((range.max-range.min)*.08,1),max:range=>range.max+Math.max((range.max-range.min)*.12,1),name:'g/dia',nameTextStyle:{color:c('--muted-foreground')},axisLabel:{color:c('--muted-foreground')},splitLine:{lineStyle:{color:c('--border'),opacity:.6}}},
+      yAxis:{type:'value',scale:true,boundaryGap:['12%','18%'],splitNumber:5,minInterval:1,name:'g/dia',nameTextStyle:{color:c('--muted-foreground')},axisLabel:{color:c('--muted-foreground'),formatter:value=>N(value,0),hideOverlap:true},splitLine:{lineStyle:{color:c('--border'),opacity:.6}}},
 
       dataZoom:zoom,
 
@@ -79,7 +79,7 @@
 
         tooltip:{valueFormatter:value=>value==null?'Sem dados':N(value,2)+' g/dia'},
 
-        label:{show:Math.min(count,visible)<=12&&!narrow,position:'top',fontSize:10,color:c('--foreground'),formatter:p=>p.value==null?'':N(p.value,2)},labelLayout:{hideOverlap:true}})),
+        label:{show:Math.min(count,visible)<=12&&!narrow,position:i%2?'bottom':'top',distance:8,fontSize:11,fontWeight:600,color:c('--foreground'),backgroundColor:c('--card'),borderRadius:4,padding:[2,4],formatter:p=>p.value==null?'':N(p.value,2)},labelLayout:{hideOverlap:true}})),
 
       graphic:count?[]:[{type:'text',left:'center',top:'middle',style:{text:'Nenhum lote para os filtros selecionados.',fill:c('--muted-foreground'),fontSize:13}}]
 
