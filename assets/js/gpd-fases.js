@@ -47,6 +47,14 @@
 
 
     const count=data.periodos.length,narrow=E('phaseChart').clientWidth<600;
+    const visible={dia:7,semana:4,mes:12,ano:4}[unit];
+    const oldZoom=previous.dataZoom?.[0];
+    const start=oldZoom?.startValue??Math.max(0,count-visible);
+    const end=oldZoom?.endValue??Math.max(0,count-1);
+    const zoom=count>visible?[
+      {type:'slider',show:false,xAxisIndex:0,filterMode:'filter',startValue:start,endValue:end,zoomLock:true},
+      {type:'inside',xAxisIndex:0,filterMode:'filter',startValue:start,endValue:end,zoomLock:true,zoomOnMouseWheel:false,moveOnMouseWheel:false,moveOnMouseMove:true}
+    ]:[];
 
     chart.setOption({animationDuration:250,color:colors,textStyle:{fontFamily:getComputedStyle(document.body).fontFamily},
 
@@ -58,9 +66,9 @@
 
       xAxis:{type:'category',data:data.periodos.map(p=>unit!=='semana'?label(p):`S${p.semana} · ${p.inicio.slice(8,10)}/${p.inicio.slice(5,7)}`),boundaryGap:false,axisLine:{lineStyle:{color:c('--border')}},axisLabel:{color:c('--muted-foreground'),fontSize:10,rotate:narrow?35:0,hideOverlap:true}},
 
-      yAxis:{type:'value',name:'g/dia',nameTextStyle:{color:c('--muted-foreground')},axisLabel:{color:c('--muted-foreground')},splitLine:{lineStyle:{color:c('--border'),opacity:.6}}},
+      yAxis:{type:'value',scale:true,min:range=>range.min-Math.max((range.max-range.min)*.08,1),max:range=>range.max+Math.max((range.max-range.min)*.12,1),name:'g/dia',nameTextStyle:{color:c('--muted-foreground')},axisLabel:{color:c('--muted-foreground')},splitLine:{lineStyle:{color:c('--border'),opacity:.6}}},
 
-      dataZoom:[],
+      dataZoom:zoom,
 
 
       series:data.fases.map((phase,i)=>({id:phase.id,name:phase.nome,type:'line',connectNulls:false,smooth:false,symbol:['circle','rect','triangle','diamond','roundRect','pin'][i],symbolSize:9,
@@ -71,12 +79,13 @@
 
         tooltip:{valueFormatter:value=>value==null?'Sem dados':N(value,2)+' g/dia'},
 
-        label:{show:count<=24&&!narrow,position:'top',fontSize:10,color:c('--foreground'),formatter:p=>p.value==null?'':N(p.value,2)},labelLayout:{hideOverlap:true}})),
+        label:{show:Math.min(count,visible)<=12&&!narrow,position:'top',fontSize:10,color:c('--foreground'),formatter:p=>p.value==null?'':N(p.value,2)},labelLayout:{hideOverlap:true}})),
 
       graphic:count?[]:[{type:'text',left:'center',top:'middle',style:{text:'Nenhum lote para os filtros selecionados.',fill:c('--muted-foreground'),fontSize:13}}]
 
     },true);
 
+    ChartNativeScroll.attach(chart);
     drawnData=data;
 
   }

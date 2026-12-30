@@ -26,3 +26,10 @@ body[data-page="gpd-fases"] #phaseFilters{display:flex;flex-wrap:nowrap;gap:8px}
 .phase-table tbody tr:nth-child(even) th{background:var(--secondary)}
 .phase-table thead th,.phase-table tbody td:last-child{background:var(--secondary)}
 .phase-table tbody td:last-child{font-weight:700}
+
+/* Janela de periodos com rolagem nativa; altura limitada ao viewport. */
+body[data-page="gpd-fases"] .phase-chart{height:clamp(260px,46vh,430px);position:relative;min-width:0}
+#phaseChart .chart-native-scroll{left:62px;right:28px;bottom:6px;height:14px;scrollbar-width:thin;scrollbar-color:var(--border) transparent;color-scheme:inherit}
+#phaseChart .chart-native-scroll::-webkit-scrollbar{height:7px}
+#phaseChart .chart-native-scroll::-webkit-scrollbar-thumb{background:var(--border);border-radius:6px}
+@media(max-width:600px){body[data-page="gpd-fases"] .phase-chart{height:clamp(250px,43vh,360px)}}
